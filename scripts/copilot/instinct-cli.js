@@ -24,18 +24,27 @@ const path = require('path');
 const os = require('os');
 
 // -----------------------------------------------
-// Configuration
+// Configuration (override via COPILOT_LEARNED_DIR env var for testing)
 // -----------------------------------------------
 
-const LEARNED_DIR = path.join(os.homedir(), '.copilot', 'learned');
-const INSTINCTS_DIR = path.join(LEARNED_DIR, 'instincts');
-const PERSONAL_DIR = path.join(INSTINCTS_DIR, 'personal');
-const INHERITED_DIR = path.join(INSTINCTS_DIR, 'inherited');
-const EVOLVED_DIR = path.join(LEARNED_DIR, 'evolved');
+function getLearnedDir() {
+  return process.env.COPILOT_LEARNED_DIR || path.join(os.homedir(), '.copilot', 'learned');
+}
 
-const EVOLVED_SKILLS_DIR = path.join(EVOLVED_DIR, 'skills');
-const EVOLVED_PROMPTS_DIR = path.join(EVOLVED_DIR, 'prompts');
-const EVOLVED_AGENTS_DIR = path.join(EVOLVED_DIR, 'agents');
+function getPaths() {
+  const learnedDir = getLearnedDir();
+  const instinctsDir = path.join(learnedDir, 'instincts');
+  return {
+    LEARNED_DIR: learnedDir,
+    INSTINCTS_DIR: instinctsDir,
+    PERSONAL_DIR: path.join(instinctsDir, 'personal'),
+    INHERITED_DIR: path.join(instinctsDir, 'inherited'),
+    EVOLVED_DIR: path.join(learnedDir, 'evolved'),
+    EVOLVED_SKILLS_DIR: path.join(learnedDir, 'evolved', 'skills'),
+    EVOLVED_PROMPTS_DIR: path.join(learnedDir, 'evolved', 'prompts'),
+    EVOLVED_AGENTS_DIR: path.join(learnedDir, 'evolved', 'agents'),
+  };
+}
 
 function ensureDir(dirPath) {
   if (!fs.existsSync(dirPath)) {
@@ -44,7 +53,8 @@ function ensureDir(dirPath) {
 }
 
 function ensureAllDirs() {
-  for (const dir of [PERSONAL_DIR, INHERITED_DIR, EVOLVED_SKILLS_DIR, EVOLVED_PROMPTS_DIR, EVOLVED_AGENTS_DIR]) {
+  const p = getPaths();
+  for (const dir of [p.PERSONAL_DIR, p.INHERITED_DIR, p.EVOLVED_SKILLS_DIR, p.EVOLVED_PROMPTS_DIR, p.EVOLVED_AGENTS_DIR]) {
     ensureDir(dir);
   }
 }
@@ -55,7 +65,8 @@ function ensureAllDirs() {
 
 function parseInstinctContent(content) {
   const instincts = [];
-  const blocks = content.split(/\n---\n/);
+  // Normalize CRLF to LF so the parser works on Windows-created files
+  const blocks = content.replace(/\r\n/g, '\n').split(/\n---\n/);
 
   let i = 0;
   while (i < blocks.length) {
@@ -109,8 +120,9 @@ function parseInstinctFile(filePath) {
 
 function loadAllInstincts() {
   const instincts = [];
+  const p = getPaths();
 
-  for (const [dir, sourceType] of [[PERSONAL_DIR, 'personal'], [INHERITED_DIR, 'inherited']]) {
+  for (const [dir, sourceType] of [[p.PERSONAL_DIR, 'personal'], [p.INHERITED_DIR, 'inherited']]) {
     if (!fs.existsSync(dir)) continue;
 
     const files = fs.readdirSync(dir).filter(f => f.endsWith('.yaml') || f.endsWith('.yml'));
@@ -134,13 +146,14 @@ function loadAllInstincts() {
 
 function cmdStatus(args) {
   const instincts = loadAllInstincts();
+  const p = getPaths();
 
   if (instincts.length === 0) {
     console.log('No instincts found.\n');
-    console.log('To start learning, run /learn after solving a non-trivial problem.\n');
+    console.log('To start learning, run /continuous-learning and select "learn".\n');
     console.log('Instinct directories:');
-    console.log(`  Personal:  ${PERSONAL_DIR}`);
-    console.log(`  Inherited: ${INHERITED_DIR}`);
+    console.log(`  Personal:  ${p.PERSONAL_DIR}`);
+    console.log(`  Inherited: ${p.INHERITED_DIR}`);
     return;
   }
 
@@ -198,7 +211,7 @@ function cmdStatus(args) {
 
   // Check evolved structures
   const evolvedCounts = { skills: 0, prompts: 0, agents: 0 };
-  for (const [dir, key] of [[EVOLVED_SKILLS_DIR, 'skills'], [EVOLVED_PROMPTS_DIR, 'prompts'], [EVOLVED_AGENTS_DIR, 'agents']]) {
+  for (const [dir, key] of [[p.EVOLVED_SKILLS_DIR, 'skills'], [p.EVOLVED_PROMPTS_DIR, 'prompts'], [p.EVOLVED_AGENTS_DIR, 'agents']]) {
     if (fs.existsSync(dir)) {
       evolvedCounts[key] = fs.readdirSync(dir).filter(f => !f.startsWith('.')).length;
     }
@@ -302,12 +315,13 @@ function cmdImport(args) {
   }
 
   // Write imports
-  ensureDir(INHERITED_DIR);
+  const p = getPaths();
+  ensureDir(p.INHERITED_DIR);
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19);
   const sourceName = path.basename(source, path.extname(source));
 
   for (const inst of [...toAdd, ...toUpdate]) {
-    const outputFile = path.join(INHERITED_DIR, `${inst.id}.yaml`);
+    const outputFile = path.join(p.INHERITED_DIR, `${inst.id}.yaml`);
     const today = new Date().toISOString().substring(0, 10);
 
     let output = '---\n';
@@ -329,7 +343,7 @@ function cmdImport(args) {
   console.log(`  Added: ${toAdd.length}`);
   console.log(`  Updated: ${toUpdate.length}`);
   console.log(`  Skipped: ${duplicates.length}`);
-  console.log(`  Saved to: ${INHERITED_DIR}`);
+  console.log(`  Saved to: ${p.INHERITED_DIR}`);
 }
 
 // -----------------------------------------------
@@ -462,10 +476,11 @@ function cmdEvolve(args) {
   }
 
   if (args.generate) {
+    const p = getPaths();
     console.log('[Would generate evolved structures here]');
-    console.log(`  Skills:  ${EVOLVED_SKILLS_DIR}`);
-    console.log(`  Prompts: ${EVOLVED_PROMPTS_DIR}`);
-    console.log(`  Agents:  ${EVOLVED_AGENTS_DIR}`);
+    console.log(`  Skills:  ${p.EVOLVED_SKILLS_DIR}`);
+    console.log(`  Prompts: ${p.EVOLVED_PROMPTS_DIR}`);
+    console.log(`  Agents:  ${p.EVOLVED_AGENTS_DIR}`);
   }
 
   console.log(`\n${'='.repeat(60)}\n`);
@@ -503,10 +518,10 @@ function parseArgs() {
 }
 
 // -----------------------------------------------
-// Main
+// Main / Exports
 // -----------------------------------------------
 
-function main() {
+if (require.main === module) {
   ensureAllDirs();
 
   const args = parseArgs();
@@ -538,6 +553,18 @@ function main() {
       console.log('  --output, -o <file>          Output file path');
       process.exit(1);
   }
+} else {
+  module.exports = {
+    getPaths,
+    ensureDir,
+    ensureAllDirs,
+    parseInstinctContent,
+    parseInstinctFile,
+    loadAllInstincts,
+    cmdStatus,
+    cmdImport,
+    cmdExport,
+    cmdEvolve,
+    parseArgs,
+  };
 }
-
-main();

@@ -13,7 +13,11 @@ const testsDir = __dirname;
 const testFiles = [
   'lib/utils.test.js',
   'lib/package-manager.test.js',
-  'hooks/hooks.test.js'
+  'hooks/hooks.test.js',
+  'copilot/instinct-cli.test.js',
+  'copilot/learning-flow.test.js',
+  'copilot/skill-structure.test.js',
+  'copilot/e2e-learning.test.js'
 ];
 
 console.log('╔══════════════════════════════════════════════════════════╗');

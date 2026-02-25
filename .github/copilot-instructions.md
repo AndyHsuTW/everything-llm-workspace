@@ -56,27 +56,35 @@ This project supports **continuous learning** -- the AI agent can learn from ses
 ### How It Works
 
 1. Work normally with Copilot on any task
-2. After solving a non-trivial problem, run `/learn` to extract patterns
-3. Patterns are saved as **instincts** (atomic behaviors with confidence scores)
-4. Over time, instincts accumulate and can be evolved into skills/prompts/agents via `/evolve`
-5. Learned instincts are loaded in future sessions to improve AI behavior
+2. After complex work, invoke `/continuous-learning` skill and select **learn** action
+3. Patterns are saved as **instincts** (atomic behaviors with confidence scores) to `~/.copilot/learned/`
+4. Over time, instincts accumulate and can be evolved into skills/prompts/agents via the **evolve** action
+5. Evolved skills/instructions are placed in `.github/skills/` or `.github/copilot-instructions.md` to take effect in future sessions
 
-### When to Run /learn
+### Important: How Instincts Take Effect
 
-- After debugging a complex issue
-- When the user corrects the AI's approach
-- After discovering a project convention
-- After finding a workaround for a framework quirk
+Copilot CLI does **not** automatically load files from `~/.copilot/learned/`. That directory is an intermediate storage for raw instincts. To make learned patterns permanently affect Copilot behavior:
 
-### Learning Prompts
+- **High-confidence instincts** should be evolved (via the **evolve** action) into `.github/skills/` or appended to `.github/copilot-instructions.md` -- these are loaded automatically every session
+- **Before evolving**, use `/continuous-learning` -> **status** to review accumulated instincts and verify their quality
 
-| Prompt | Purpose |
-|--------|---------|
-| /learn | Extract patterns from current session, save as instincts |
-| /instinct-status | Show all learned instincts with confidence scores |
-| /evolve | Cluster related instincts into skills/prompts/agents |
-| /instinct-export | Export instincts for sharing with teammates |
-| /instinct-import | Import instincts from others |
+### Quick Reference
+
+All learning actions are accessed via the `/continuous-learning` skill:
+
+| Action | Description |
+|--------|-------------|
+| learn | Analyze session, extract patterns, save as instincts |
+| status | Show all learned instincts with confidence scores |
+| evolve | Cluster related instincts into skills/prompts/agents |
+| export | Export instincts for sharing with teammates |
+| import | Import instincts from others |
+
+Users can also use natural language (e.g., "extract patterns from this session", "show my instincts").
+
+### When to Suggest Learning
+
+After completing complex tasks, proactively suggest: "This session had interesting patterns. Want me to run `/continuous-learning` to save them?"
 
 ### Learning Agent
 
@@ -86,10 +94,10 @@ This project supports **continuous learning** -- the AI agent can learn from ses
 
 ### Storage
 
-Instincts are stored in `~/.copilot/learned/` (cross-project) with the structure:
+Instincts are stored in `~/.copilot/learned/` (cross-project) as intermediate storage:
 - `instincts/personal/` -- auto-learned instincts
 - `instincts/inherited/` -- imported from others
-- `evolved/` -- generated skills/prompts/agents
+- `evolved/` -- generated skills/prompts/agents (copy to `.github/` to activate)
 
 ## Available Agents
 
@@ -127,11 +135,12 @@ Reusable prompt commands are defined in `.github/prompts/`:
 | /e2e | Generate and run E2E tests |
 | /refactor-clean | Dead code cleanup |
 | /test-coverage | Analyze and improve coverage |
-| /learn | Extract reusable patterns as instincts |
-| /instinct-status | Show learned instincts with confidence |
-| /evolve | Cluster instincts into skills/prompts/agents |
-| /instinct-export | Export instincts for sharing |
-| /instinct-import | Import instincts from others |
+
+### Available Skills
+
+| Skill | Purpose |
+|-------|---------|
+| /continuous-learning | Continuous learning: learn, status, evolve, export, import |
 
 ## Success Metrics
 

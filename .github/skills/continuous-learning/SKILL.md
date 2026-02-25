@@ -1,52 +1,68 @@
 ---
 name: continuous-learning
 description: Prompt-driven learning system that extracts reusable patterns from Copilot CLI sessions, creates atomic instincts with confidence scoring, and evolves them into skills/prompts/agents.
-version: 2.0.0
 ---
 
 # Continuous Learning for GitHub Copilot CLI
 
-A learning system that turns your Copilot CLI sessions into reusable knowledge through atomic "instincts" -- small learned behaviors with confidence scoring.
+When this skill is invoked, ask the user which action to perform:
 
-## How It Works
+| Action | Description |
+|--------|-------------|
+| **learn** | Analyze current session, extract patterns, save as instincts |
+| **status** | Show all learned instincts with confidence scores |
+| **evolve** | Cluster related instincts into skills/prompts/agents |
+| **export** | Export instincts to shareable YAML file |
+| **import** | Import instincts from a file |
 
-Unlike Claude Code (which uses hooks for automatic observation), Copilot CLI uses a **prompt-driven** approach:
+Alternatively, the user may directly state what they want (e.g., "extract learnings from this session", "show my instincts"). Match their intent to the appropriate action below.
 
-```
-Session Activity
-      |
-      | User runs /learn (or agent suggests it)
-      v
-+---------------------------------------------+
-|         PATTERN DETECTION                    |
-|   - User corrections -> instinct             |
-|   - Error resolutions -> instinct            |
-|   - Repeated workflows -> instinct           |
-|   - Project conventions -> instinct          |
-+---------------------------------------------+
-      |
-      | Creates/updates
-      v
-+---------------------------------------------+
-|         instincts/personal/                  |
-|   - prefer-functional.yaml (0.7)            |
-|   - always-test-first.yaml (0.9)            |
-|   - use-zod-validation.yaml (0.6)           |
-+---------------------------------------------+
-      |
-      | /evolve clusters
-      v
-+---------------------------------------------+
-|              evolved/                        |
-|   - prompts/new-feature.prompt.md            |
-|   - skills/testing-workflow/SKILL.md         |
-|   - agents/refactor-specialist.agent.md      |
-+---------------------------------------------+
-```
+---
 
-## The Instinct Model
+## Action: learn
 
-An instinct is a small learned behavior:
+Analyze the current session and extract patterns worth saving as instincts.
+
+### What to Look For
+
+1. **Error Resolution** (`error_resolution`) - What error occurred? Root cause? Fix? Reusable?
+2. **User Corrections** (`user_corrections`) - Did the user correct AI behavior? What was preferred?
+3. **Debugging Techniques** (`debugging_techniques`) - Non-obvious steps, tool combinations
+4. **Workarounds** (`workarounds`) - Library quirks, API limitations, version-specific fixes
+5. **Project Conventions** (`project_specific`) - Codebase conventions, architecture decisions
+6. **Tool Preferences** (`tool_preferences`) - Preferred tools, search-before-edit workflows
+7. **Repeated Workflows** (`repeated_workflows`) - Multi-step sequences used multiple times
+
+### When to Suggest Learning
+
+After complex work, proactively suggest: "This session had some interesting patterns. Want me to run `/continuous-learning` to save them?"
+
+Do NOT extract:
+- Simple typo fixes
+- One-time issues (API outages)
+- Trivial syntax errors
+
+### Confidence Assignment
+
+- 1 observation: 0.3 (tentative)
+- 2-3 observations: 0.5 (moderate)
+- User explicitly stated preference: 0.7 (strong)
+- Repeated pattern across session: 0.7 (strong)
+- Multiple confirming observations: 0.85 (very strong)
+
+### Execution Steps
+
+1. Review the current session for extractable patterns
+2. For each pattern, determine: id, trigger, action, confidence, domain
+3. Check existing instincts to avoid duplicates (run `node scripts/copilot/instinct-cli.js status`)
+4. Present findings to user and ask for confirmation
+5. For each confirmed instinct, create a `.yaml` file in the instincts directory
+
+**Storage path** (create directory if missing):
+- Windows: `%USERPROFILE%\.copilot\learned\instincts\personal\`
+- Unix/macOS: `~/.copilot/learned/instincts/personal/`
+
+**File format** -- save as `<id>.yaml`:
 
 ```yaml
 ---
@@ -67,56 +83,124 @@ Use functional patterns over classes when appropriate.
 
 ## Evidence
 - Observed 5 instances of functional pattern preference
-- User corrected class-based approach to functional on 2025-01-15
+- User corrected class-based approach to functional on 2025-01-22
+
+## When to Apply
+When creating new modules, prefer function-based patterns with closures over class-based designs.
 ```
 
-**Properties:**
+### Update Rules
+
+If an instinct with the same `id` already exists:
+- Increment `observations` count
+- Update `last_validated` to today
+- Increase `confidence` by 0.05 (cap at 0.95)
+- Append new evidence
+
+---
+
+## Action: status
+
+Show all learned instincts grouped by domain with confidence bars.
+
+### Execution
+
+Run the CLI tool:
+```
+node scripts/copilot/instinct-cli.js status
+```
+
+Or if you prefer a specific domain:
+```
+node scripts/copilot/instinct-cli.js status --domain code-style
+```
+
+If the CLI is not available, manually read all `.yaml` files from:
+- `~/.copilot/learned/instincts/personal/`
+- `~/.copilot/learned/instincts/inherited/`
+
+Parse each file and display grouped by domain, sorted by confidence (highest first).
+
+---
+
+## Action: evolve
+
+Cluster 3+ related instincts into higher-level structures.
+
+### Execution
+
+Run the CLI tool:
+```
+node scripts/copilot/instinct-cli.js evolve
+```
+
+Or manually analyze instincts and determine evolution type:
+
+**-> Skill** (auto-triggered behaviors): When instincts describe code style, error handling, or patterns that should always apply.
+- Example: `prefer-functional` + `use-immutable` + `avoid-classes` -> `functional-patterns` skill
+
+**-> Prompt** (user-invoked actions): When instincts describe repeatable user-requested workflows.
+- Example: `new-table-migration` + `update-schema` + `regenerate-types` -> `/new-table` prompt
+
+**-> Agent** (complex multi-step): When instincts describe deep, multi-step processes.
+- Example: `debug-check-logs` + `debug-isolate` + `debug-reproduce` -> `debugger` agent
+
+### Output Locations
+
+Save evolved structures to `~/.copilot/learned/evolved/`:
+- Skills: `evolved/skills/<name>/SKILL.md`
+- Prompts: `evolved/prompts/<name>.prompt.md`
+- Agents: `evolved/agents/<name>.agent.md`
+
+---
+
+## Action: export
+
+Export instincts to a shareable YAML file.
+
+### Execution
+
+```
+node scripts/copilot/instinct-cli.js export --output instincts-export.yaml
+```
+
+Or with filters:
+```
+node scripts/copilot/instinct-cli.js export --domain testing --min-confidence 0.7
+```
+
+Exported files contain only patterns (no code, no file paths, no session data).
+
+---
+
+## Action: import
+
+Import instincts from a YAML file.
+
+### Execution
+
+```
+node scripts/copilot/instinct-cli.js import path/to/instincts.yaml
+```
+
+Preview first with `--dry-run`:
+```
+node scripts/copilot/instinct-cli.js import path/to/instincts.yaml --dry-run
+```
+
+Merge strategy:
+- **New instincts**: added to `inherited/` directory
+- **Duplicates**: keep the one with higher confidence
+- **Conflicts**: skip and flag for manual resolution
+
+---
+
+## Instinct Properties
+
 - **Atomic** -- one trigger, one action
 - **Confidence-weighted** -- 0.3 = tentative, 0.9 = near certain
-- **Domain-tagged** -- code-style, testing, git, debugging, workflow, api-design, etc.
+- **Domain-tagged** -- code-style, testing, git, debugging, workflow, api-design, security, etc.
 - **Evidence-backed** -- tracks what observations created it
-
-## Storage Location
-
-Instincts are stored in the user's home directory for cross-project persistence:
-
-```
-Windows: %USERPROFILE%\.copilot\learned\
-Unix:    ~/.copilot/learned/
-
-~/.copilot/learned/
-  instincts/
-    personal/           # Auto-learned instincts
-    inherited/          # Imported from others
-  evolved/
-    agents/             # Generated specialist agents (.agent.md)
-    skills/             # Generated skills (SKILL.md)
-    prompts/            # Generated prompts (.prompt.md)
-```
-
-## Available Prompts
-
-| Prompt | Description |
-|--------|-------------|
-| `/learn` | Analyze session, extract patterns, create instincts |
-| `/instinct-status` | Show all instincts with confidence scores |
-| `/evolve` | Cluster related instincts into skills/prompts/agents |
-| `/instinct-export` | Export instincts for sharing |
-| `/instinct-import` | Import instincts from others |
-
-## When to Use /learn
-
-Run `/learn` after:
-- Solving a non-trivial bug (especially if it took multiple attempts)
-- Discovering a project convention or pattern
-- Being corrected by the user on coding style or approach
-- Finding a workaround for a library/framework quirk
-- Completing a complex multi-step workflow
-
-Do NOT run `/learn` for:
-- Simple typo fixes
-- One-time API outages or transient issues
-- Trivial syntax errors
 
 ## Confidence Scoring
 
@@ -127,59 +211,9 @@ Do NOT run `/learn` for:
 | 0.7 | Strong | Proactively applied |
 | 0.9 | Near-certain | Core behavior, always applied |
 
-**Confidence increases** when:
-- Pattern is repeatedly observed across sessions
-- User does not correct the suggested behavior
-- Similar instincts from imported sources agree
-
-**Confidence decreases** when:
-- User explicitly corrects the behavior
-- Pattern is not observed for extended periods
-- Contradicting evidence appears
-
-## Pattern Types
-
-| Pattern | Description |
-|---------|-------------|
-| `error_resolution` | How specific errors were resolved |
-| `user_corrections` | Patterns from user corrections to AI behavior |
-| `workarounds` | Solutions to framework/library quirks |
-| `debugging_techniques` | Effective debugging approaches |
-| `project_specific` | Project-specific conventions |
-| `tool_preferences` | Preferred tools/workflows |
-| `repeated_workflows` | Common multi-step sequences |
-
-## Integration with Copilot CLI
-
-### Loading Instincts at Session Start
-
-The agent should check for existing instincts when starting complex work:
-
-```
-1. Read instincts from ~/.copilot/learned/instincts/
-2. Filter by domain relevant to current task
-3. Apply high-confidence instincts (>=0.7) automatically
-4. Note moderate-confidence instincts (0.5-0.7) as suggestions
-```
-
-### Cross-Platform Script
-
-A Node.js CLI tool is available at `scripts/copilot/instinct-cli.js` for:
-- Listing instincts (`node instinct-cli.js status`)
-- Importing instincts (`node instinct-cli.js import <file>`)
-- Exporting instincts (`node instinct-cli.js export`)
-- Analyzing clusters (`node instinct-cli.js evolve`)
+Confidence increases when pattern is repeatedly observed or confirmed.
+Confidence decreases when user corrects the behavior or it goes unused.
 
 ## Compatibility
 
-Instincts use the same YAML format as the Claude Code version, enabling:
-- Sharing instincts between Claude Code and Copilot users
-- Importing instincts generated by Claude Code's hook-based system
-- Exporting Copilot-learned instincts for Claude Code users
-
-## Privacy
-
-- Instincts stay **local** on your machine
-- Only **patterns** (not code) can be exported
-- No actual code or conversation content is shared
-- You control what gets exported via `/instinct-export`
+Instincts use the same YAML format as the Claude Code version (stored in `~/.claude/homunculus/`), enabling cross-tool sharing between Claude Code and Copilot users.

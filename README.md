@@ -288,7 +288,7 @@ Both options create:
 - **Instinct collections** - For continuous-learning-v2
 - **Pattern extraction** - Learns from your commit history
 
-### 🧠 Continuous Learning v2
+### Continuous Learning v2
 
 The instinct-based learning system automatically learns your patterns:
 
@@ -300,6 +300,18 @@ The instinct-based learning system automatically learns your patterns:
 ```
 
 See `skills/continuous-learning-v2/` for full documentation.
+
+### Continuous Learning for Copilot CLI
+
+The same learning system is available for GitHub Copilot CLI users via the `/continuous-learning` skill:
+
+```
+/continuous-learning    # Select action: learn, status, evolve, export, import
+```
+
+**Key difference from Claude Code**: Copilot CLI has no hook system, so learning is prompt-driven (user-initiated) rather than automatic. Instincts are stored in `~/.copilot/learned/` as intermediate storage. To make learned patterns permanently active, use the **evolve** action to generate skills/instructions in `.github/skills/` or `.github/copilot-instructions.md`.
+
+See `.github/skills/continuous-learning/SKILL.md` for full documentation.
 
 ---
 
