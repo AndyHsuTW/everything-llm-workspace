@@ -152,6 +152,26 @@ Save evolved structures to `~/.copilot/learned/evolved/`:
 - Prompts: `evolved/prompts/<name>.prompt.md`
 - Agents: `evolved/agents/<name>.agent.md`
 
+### 描述撰寫指引（關鍵）
+
+演化產生的每個結構，其 `description` 欄位**必須包含觸發情境與關鍵字**，否則 AI 不會在正確時機載入它。
+
+**差的描述（缺少觸發情境）：**
+```
+description: Enforce functional programming patterns
+```
+
+**好的描述（包含觸發情境與關鍵字）：**
+```
+description: 撰寫新函式、建立模組、設計資料流時套用函數式程式設計模式。涵蓋不可變性、純函式、避免類別繼承等慣例。
+```
+
+**規則：**
+1. 開頭用「當...時」或動詞片語描述**何時該載入**此結構
+2. 包含使用者可能在提示中使用的**關鍵字**
+3. 遵循專案語言設定（若有）撰寫描述
+4. 長度建議 40-100 字，避免過短（觸發不到）或過長（噪音太多）
+
 ---
 
 ## Action: export

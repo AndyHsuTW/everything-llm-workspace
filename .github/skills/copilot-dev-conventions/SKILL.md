@@ -1,6 +1,6 @@
 ---
 name: copilot-dev-conventions
-description: Copilot CLI 開發慣例。涵蓋 Skill 設計、文件語言一致性、跨平台腳本等從實際開發經驗中演化而來的最佳實踐。
+description: 建立文件、產生檔案、撰寫文檔、建立腳本時必須遵守的慣例。涵蓋回覆語言/文件語言必須遵循專案設定（zhTW）、SKILL.md 作為唯一入口點、腳本使用 Node.js 確保跨平台相容性。
 evolved_from:
   - copilot-skill-as-entry-point (0.85)
   - docs-follow-response-language (0.70)
